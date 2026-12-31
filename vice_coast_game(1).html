@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vice Coast — Open City Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;font-family:system-ui,Arial;color:#fff}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:rgba(5,12,22,.78);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0005}
+#brand{position:absolute;top:12px;left:12px;font-weight:900;letter-spacing:2px;font-size:14px}
+#mission{position:absolute;top:12px;right:12px;width:min(310px,55vw);font-size:12px;line-height:1.4}
+#mission strong{display:block;font-size:14px;color:#7ce7ff;margin-bottom:4px}
+#status{position:absolute;left:12px;bottom:12px;font-size:12px}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:12px;text-align:center;white-space:nowrap}
+#controls{position:absolute;right:14px;bottom:18px;display:flex;gap:8px;pointer-events:auto}
+button{color:white;background:rgba(9,22,38,.8);border:1px solid #ffffff55;border-radius:13px;padding:13px 15px;font-weight:700;touch-action:none}
+#leftControls{position:absolute;left:14px;bottom:18px;display:flex;gap:8px;pointer-events:auto}
+#overlay{position:fixed;inset:0;background:linear-gradient(135deg,#07111dee,#10263eee);display:flex;align-items:center;justify-content:center;padding:22px;z-index:5}
+.card{max-width:520px;width:100%;padding:26px;border:1px solid #ffffff30;border-radius:20px;background:#0c1a2a;box-shadow:0 20px 70px #0009}
+h1{margin:0 0 8px;font-size:clamp(28px,7vw,44px);letter-spacing:2px}p{color:#c4d2df;line-height:1.55}
+#start{background:#13a9b8;border:0;padding:14px 22px;border-radius:12px;font-size:16px;color:#00141a}
+.small{font-size:11px;color:#91a7ba}
+@media(min-width:800px){#leftControls,#controls{opacity:.55}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="brand" class="panel">VICE COAST <span style="color:#6fe9f3">/ OPEN CITY</span></div>
+ <div id="mission" class="panel"><strong id="mTitle">MISSION 01 — FIRST DRIVE</strong><span id="mText">Reach the glowing checkpoint.</span><div id="mCount" style="margin-top:5px;color:#9db6c8">Mission 1 / 15 · 00:00</div></div>
+ <div id="status" class="panel">SPEED <b id="speed">0</b> km/h<br>VEHICLE <b>COUPE GT</b></div>
+ <div id="hint" class="panel">WASD / Arrow keys to drive · Space to brake · E to interact</div>
+ <div id="leftControls"><button id="up">▲</button><button id="down">▼</button></div>
+ <div id="controls"><button id="left">◀</button><button id="right">▶</button><button id="brake">BRAKE</button></div>
+</div>
+<div id="overlay"><div class="card">
+ <div class="small">A MOBILE-FRIENDLY 3D BROWSER GAME PROTOTYPE</div>
+ <h1>VICE<br><span style="color:#65e8f2">COAST</span></h1>
+ <p>Explore a coastal city, drive a detailed sports coupe, discover the marina, downtown, hotel, music club and custom garage, and complete 15 story missions.</p>
+ <p class="small">Original characters and setting. This is a playable prototype, not a finished AAA game. No real-world weapon use or combat.</p>
+ <button id="start">START GAME</button>
+ <p class="small">Best in landscape mode. On desktop use WASD or arrow keys.</p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87b8d0);scene.fog=new THREE.Fog(0x87b8d0,100,360);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);
+scene.add(new THREE.HemisphereLight(0xc8eaff,0x33404c,2.0));
+const sun=new THREE.DirectionalLight(0xffe1bd,3.2);sun.position.set(-80,130,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const road=mat(0x252d37,.95),side=mat(0x9a9da0),grass=mat(0x477b5b),glass= new THREE.MeshPhysicalMaterial({color:0x79c7d9,metalness:.35,roughness:.16,transparent:true,opacity:.72}),white=mat(0xf2f0e9,.35),black=mat(0x111820,.45),gold=mat(0xd4a45b,.3,.6);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700),mat(0x637f68));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(700,160),new THREE.MeshStandardMaterial({color:0x167eaa,roughness:.25,metalness:.18}));ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.05,-245);scene.add(ocean);
+function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function label(text,x,z,color='#fff'){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='rgba(4,12,22,.78)';ctx.roundRect(4,4,504,120,18);ctx.fill();ctx.font='bold 48px Arial';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(text,256,82);const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.position.set(x,15,z);s.scale.set(25,6,1);scene.add(s)}
+// roads and city blocks
+for(let i=-3;i<=3;i++){let z=i*48;box(700,.12,17,road,0,.02,z);box(700,.08,1.2,white,0,.1,z-7.2);box(700,.08,1.2,white,0,.1,z+7.2)}
+for(let i=-3;i<=3;i++){let x=i*48;box(17,.12,700,road,x,.03,0);box(1.2,.08,700,white,x-7.2,.1,0);box(1.2,.08,700,white,x+7.2,.1,0)}
+// lane dashes
+for(let z=-320;z<330;z+=14)box(1.1,.09,5,mat(0xe7e5cf),0,.12,z);
+const buildingColors=[0xb7a9a0,0x7b9eae,0xd0b68c,0x8793a3,0x9babb0,0xc18f79,0x788d9b];
+for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++){
+ if(Math.abs(x)<=1&&Math.abs(z)<=1)continue;
+ const px=x*48+(x%2?22:-22),pz=z*48+(z%2?22:-22),w=20+((x*x+z*z)%8),d=19+((x+z+10)%7),h=14+((x*x*3+z*z*5+50)%58);
+ const bmat=mat(buildingColors[Math.abs(x*3+z*5)%buildingColors.length],.75);
+ box(w,h,d,bmat,px,h/2,pz);
+ for(let yy=5;yy<h-2;yy+=5){for(let xx=-w/2+2;xx<w/2-1;xx+=4){box(1.5,2.2,.08,glass,px+xx,yy,pz+d/2+.05);box(1.5,2.2,.08,glass,px+xx,yy,pz-d/2-.05)}}
+ box(w+1,.6,d+1,mat(0x4a5660),px,h+.3,pz);
+}
+// palm trees
+function palm(x,z){cylinder(.45,.65,7,mat(0x876342),x,3.5,z);for(let i=0;i<8;i++){let a=i*Math.PI/4;let leaf=box(.55,.22,5,mat(0x23734d),x+Math.sin(a)*2.1,7+Math.sin(i)*.5,z+Math.cos(a)*2.1);leaf.rotation.y=a;leaf.rotation.x=-.15}}
+for(let x=-150;x<=150;x+=30){palm(x,-190);palm(x,190)}
+// landmarks
+function landmark(name,x,z,w,h,d,col){box(w,h,d,mat(col),x,h/2,z);box(w*.8,1,d*.8,gold,x,h+1,z);label(name,x,z,'#7ceaf2')}
+landmark('OCEAN VIEW HOTEL',-95,-95,35,46,28,0x9dabb7);
+landmark('NEON MUSIC CLUB',95,-95,30,18,24,0x40305c);
+landmark('MARINA',-95,95,35,10,26,0x438b9c);
+landmark('CUSTOM GARAGE',95,95,30,14,24,0x68777e);
+landmark('CITY GEAR STORE',0,145,24,12,20,0x8c6b48);
+landmark('DOWNTOWN',0,-5,28,32,24,0x788a9a);
+// sports coupe, smooth body
+const car=new THREE.Group();scene.add(car);
+const body=mat(0xd72e3e,.26,.55),trim=mat(0x141b22,.28,.4),rubber=mat(0x090b10,.9),rim=mat(0xbcc8cf,.2,.8),lamp=new THREE.MeshStandardMaterial({color:0xfff0c6,emissive:0xffd36b,emissiveIntensity:1.5});
+const shell=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.15,8.5,4,2,5),body);shell.position.y=1.25;shell.castShadow=true;car.add(shell);
+const hood=box(4.65,.22,2.2,body,0,1.75,2.7,car);hood.geometry=new THREE.BoxGeometry(4.65,.22,2.2);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.55,1.15,3.7,3,2,4),glass);cabin.position.set(0,2.15,-.5);cabin.castShadow=true;car.add(cabin);
+box(3.65,.18,3.8,body,0,1.68,-.5,car);
+for(let x of [-2.35,2.35])for(let z of [-2.7,2.7]){let tire=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.48,32),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,.78,z);tire.castShadow=true;car.add(tire);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.5,24),rim);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);car.add(hub)}
+for(let x of [-1.55,1.55]){box(.7,.28,.12,lamp,x,1.48,4.28,car);box(.7,.22,.12,mat(0xff3030),x,1.35,-4.28,car)}
+box(4.3,.25,.35,trim,0,.85,-4.3,car);box(4.3,.25,.35,trim,0,.85,4.3,car);
+car.position.set(0,0,0);
+const checkpoint=new THREE.Mesh(new THREE.TorusGeometry(5,.35,12,48),new THREE.MeshStandardMaterial({color:0x45f4ff,emissive:0x16b8cc,emissiveIntensity:2}));checkpoint.rotation.x=Math.PI/2;checkpoint.position.set(0,2,-60);scene.add(checkpoint);
+const missions=[
+['FIRST DRIVE','Reach the glowing checkpoint.'],['MARINA RUN','Drive to the marina and stop inside the ring.'],['HOTEL ARRIVAL','Visit Ocean View Hotel.'],['DOWNTOWN LOOP','Complete a lap around downtown.'],['CLUB NIGHT','Pull up outside Neon Music Club.'],['GARAGE VISIT','Take the coupe to the custom garage.'],['COASTAL CRUISE','Follow the waterfront route.'],['CITY EXPLORER','Visit the City Gear Store.'],['SUNSET DELIVERY','Reach the hotel before the timer ends.'],['BRIDGE CROSSING','Cross the long eastern avenue.'],['PHOTO SPOT','Stop at the marina viewpoint.'],['NIGHT LIGHTS','Drive through the neon district.'],['GRAND TOUR','Visit three city landmarks.'],['FINAL GETAWAY','Reach the downtown finish ring.'],['VICE COAST LEGEND','Complete the final coastal drive.']
+];
+let mission=0,elapsed=0,missionTime=0,complete=false;
+let targetPoints=[ [0,-60],[-95,95],[-95,-95],[0,0],[95,-95],[95,95],[0,-190],[0,145],[-95,-95],[145,0],[-95,95],[95,-95],[95,95],[-48,0],[0,-190] ];
+function setMission(){document.querySelector('#mTitle').textContent='MISSION '+String(mission+1).padStart(2,'0')+' — '+missions[mission][0];document.querySelector('#mText').textContent=missions[mission][1];document.querySelector('#mCount').textContent=`Mission ${mission+1} / 15 · ${Math.floor(missionTime/60).toString().padStart(2,'0')}:${Math.floor(missionTime%60).toString().padStart(2,'0')}`;let p=targetPoints[mission];checkpoint.position.set(p[0],2,p[1]);}
+setMission();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bind(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))}
+bind('up','w');bind('down','s');bind('left','a');bind('right','d');bind('brake',' ');
+let velocity=0,steer=0,heading=0;
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);elapsed+=dt;missionTime+=dt;
+ let accel=(keys.w||keys.arrowup)?26:0,reverse=(keys.s||keys.arrowdown)?-18:0,braking=keys[' '];
+ velocity+=(accel+reverse-(braking?velocity*5:velocity*1.1))*dt;velocity=Math.max(-12,Math.min(43,velocity));
+ let turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);heading+=turn*dt*(.8+Math.abs(velocity)*.025)*(velocity>=0?1:-1);
+ car.rotation.y=heading;car.position.x+=Math.sin(heading)*velocity*dt;car.position.z+=Math.cos(heading)*velocity*dt;
+ car.position.x=Math.max(-315,Math.min(315,car.position.x));car.position.z=Math.max(-315,Math.min(315,car.position.z));
+ // keep car on road by slowing on sidewalks/buildings
+ let nearestX=Math.round(car.position.x/48)*48,nearestZ=Math.round(car.position.z/48)*48;
+ if(Math.abs(car.position.x-nearestX)>9.5&&Math.abs(car.position.z-nearestZ)>9.5)velocity*=.92;
+ camera.position.lerp(new THREE.Vector3(car.position.x-Math.sin(heading)*15,9,car.position.z-Math.cos(heading)*15),.09);
+ camera.lookAt(car.position.x,1.5,car.position.z);
+ checkpoint.rotation.z+=dt*.9;checkpoint.material.emissiveIntensity=1.5+Math.sin(elapsed*3)*.5;
+ let p=targetPoints[mission],dist=Math.hypot(car.position.x-p[0],car.position.z-p[1]);
+ if(dist<10&&mission<15){missionTime=0;mission++;if(mission>=15){mission=14;complete=true;document.querySelector('#mTitle').textContent='VICE COAST LEGEND';document.querySelector('#mText').textContent='All 15 missions completed! Explore the city freely.';checkpoint.visible=false}else setMission()}
+ document.querySelector('#speed').textContent=Math.round(Math.abs(velocity)*3.6);
+ document.querySelector('#mCount').textContent=`Mission ${mission+1} / 15 · ${Math.floor(missionTime/60).toString().padStart(2,'0')}:${Math.floor(missionTime%60).toString().padStart(2,'0')}`;
+ renderer.render(scene,camera);
+}
+document.querySelector('#start').onclick=()=>{document.querySelector('#overlay').style.display='none';clock.start();animate()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
